@@ -1,0 +1,13 @@
+node_modules/
+dist/
+target/
+.tools/
+test-results/
+playwright-report/
+*.log
+*.tsbuildinfo
+releases/
+__pycache__/
+src-tauri/engines/*
+!src-tauri/engines/.gitkeep
+.env

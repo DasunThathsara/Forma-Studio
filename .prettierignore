@@ -1,0 +1,9 @@
+node_modules
+dist
+.tools
+src-tauri/target
+src-tauri/engines
+src-tauri/icons
+package-lock.json
+test-results
+playwright-report

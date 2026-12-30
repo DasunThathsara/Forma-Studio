@@ -1,0 +1,1 @@
+{"main-capability":{"identifier":"main-capability","description":"Native file selection and opening conversion results","local":true,"windows":["main"],"permissions":["core:default","dialog:allow-open","dialog:allow-save","opener:allow-reveal-item-in-dir"]}}
