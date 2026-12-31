@@ -8,6 +8,8 @@ import type {
   Preset,
   Settings,
   WatchFolder,
+  DownloadJob,
+  LinkPreview,
 } from '../types';
 import { formats } from './formats';
 
@@ -71,4 +73,15 @@ export const api = {
   downloadUpdate: (): Promise<void> => invoke('download_app_update'),
   cancelUpdate: (): Promise<void> => invoke('cancel_app_update'),
   installUpdate: (): Promise<void> => invoke('install_app_update'),
+  inspectLink: (url: string, mode: 'media' | 'image'): Promise<LinkPreview> =>
+    invoke('inspect_download_link', { url, mode }),
+  downloads: (): Promise<DownloadJob[]> =>
+    desktop ? invoke('list_downloads') : Promise.resolve([]),
+  startDownload: (previewId: string, quality: string, outputDir: string): Promise<DownloadJob> =>
+    invoke('start_download', { previewId, quality, outputDir }),
+  cancelDownload: (id: string): Promise<void> => invoke('cancel_download', { id }),
+  retryDownload: (id: string): Promise<void> => invoke('retry_download', { id }),
+  removeDownload: (id: string): Promise<void> => invoke('remove_download', { id }),
+  downloadToConverter: (id: string): Promise<MediaInfo[]> =>
+    invoke('download_to_converter', { id }),
 };

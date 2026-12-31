@@ -11,6 +11,7 @@ An offline desktop media converter built with Tauri 2, React, TypeScript, and Ru
 - Output presets, custom saved presets, quality controls, codec selection, resize, rotation, flipping, trim ranges, audio track selection, sample rate/channels, loudness normalization, metadata stripping, and MKV subtitle copying.
 - Persistent SQLite queue, bounded concurrency, progress, speed, cancellation, priority, retries, interrupted-job recovery, and diagnostic logs.
 - Conversion history, output reveal, CSV export, and history cleanup that preserves media files.
+- A Downloads page with link inspection, video quality choices, shared-image retrieval, two concurrent transfers, progress, cancellation, retries, persistent history, and send-to-converter integration. See [supported links and usage](docs/DOWNLOADS.md).
 - Persistent watched folders that queue stable files while the app is open. Watches are nonrecursive, process unchanged files once, and keep outputs outside the watched folder.
 - Dark/light/system themes, keyboard file import, accessible dialogs, reduced-motion support, and layouts for desktop windows of at least 1000 × 700.
 - Engine discovery, explicit executable overrides, capability-based output availability, and bundled offline resources.
@@ -19,9 +20,9 @@ An offline desktop media converter built with Tauri 2, React, TypeScript, and Ru
 
 ## Install the Windows build
 
-This workspace includes [Forma 0.2.0 for Windows x64](releases/v0.2.0/Forma_0.2.0_x64-setup.exe) and its [SHA-256 checksum](releases/v0.2.0/Forma_0.2.0_x64-setup.exe.sha256). Run the setup file to install over 0.1.0; no manual uninstall is needed. The 365 MiB package contains the conversion engines and WebView2 offline runtime. Installation and conversion work offline; update checks and downloads need internet. Packages have updater signatures, but Windows publisher signing is not configured.
+This workspace includes [Forma 0.3.0 for Windows x64](releases/v0.3.0/Forma_0.3.0_x64-setup.exe) and its [SHA-256 checksum](releases/v0.3.0/Forma_0.3.0_x64-setup.exe.sha256). Run the setup file to install over your existing version; no manual uninstall is needed. The 418 MiB package contains the conversion engines, website download engines, and WebView2 offline runtime. Installation and conversion work offline; media downloads and update checks need internet. Packages have updater signatures, but Windows publisher signing is not configured.
 
-The packaged production executable was smoke-tested using its own bundled engines: all seven engines and 75 available output formats were detected, and conversion, queue controls, retries, output collisions, source preservation, update controls, a live release check, and refusal to install an unverified update passed. The installer signature and signed version were independently verified. See [the update publishing guide](docs/UPDATES.md) for the four release assets and one-time signing-secret setup.
+The 0.3.0 production executable passed real direct-image and website-video downloads, converter import, collision preservation, HTTP error recovery, retries, streaming progress, and cancellation of both direct requests and website process trees. Tests used locally generated media. The installer archive, signature, signed version, and rejection of altered data were independently verified. See [the update publishing guide](docs/UPDATES.md) for the four release assets and one-time signing-secret setup.
 
 ## Start the interface
 
@@ -64,22 +65,23 @@ powershell -ExecutionPolicy Bypass -File scripts/prepare-engines.ps1 `
 ```
 
 4. Add exact engine source/build provenance to `src-tauri/engines/licenses/SOURCES.txt`, then rerun staging to refresh the manifest if necessary.
-5. Verify and build:
+5. Stage the pinned website download engines, then verify and build:
 
 ```powershell
+npm run engines:downloads
 npm run engines:check
 npm run desktop:build
 # Or, with the project-local toolchain:
 powershell -ExecutionPolicy Bypass -File scripts/native.ps1 build
 ```
 
-The default Windows installer is written to `src-tauri/target/release/bundle/nsis/`. MSI packaging is also configured and can be selected explicitly with Tauri's `--bundles msi` option. Project-local toolchain builds use `.tools/native-target/release/bundle/` to keep large artifacts off the workspace drive. The build machine needs internet to obtain dependencies and the WebView2 offline package. Once packaged, installation and conversion use local components. The default build is unsigned. Signing certificates and OS/architecture-specific packages are separate release inputs.
+The Windows NSIS installer is written to `src-tauri/target/release/bundle/nsis/`. MSI packaging is also configured and can be selected explicitly with Tauri's `--bundles msi` option. Project-local toolchain builds use `.tools/native-target/release/bundle/` to keep large artifacts off the workspace drive and select NSIS by default. The build machine needs internet to obtain dependencies and the WebView2 offline package. Once packaged, installation and conversion use local components. Updates use the existing updater signing key; Windows publisher certificates and OS/architecture-specific packages are separate release inputs.
 
 To package an already compiled release again, run `npm run desktop:bundle`, or `scripts/native.ps1 bundle` with the project-local toolchain. This avoids rebuilding the frontend and native executable.
 
 Signed builds need the original updater private key. The release wrapper uses the ignored local `.forma-signing/updater.key` when present, or `TAURI_SIGNING_PRIVATE_KEY` from the environment. The public key stays in the app configuration. See [the updater and publishing guide](docs/UPDATES.md) before building a release from a fresh clone.
 
-The release workflow reuses engines from the checksum-pinned published 0.1.0 installer by default, or accepts a vetted replacement engine ZIP URL and SHA-256. It builds and verifies a signed installer, generates `latest.json`, and uploads an Actions artifact. It does not publish a public release automatically.
+The release workflow reuses conversion engines from the checksum-pinned published 0.1.0 installer by default, or accepts a vetted replacement engine ZIP URL and SHA-256, then stages the pinned yt-dlp and Deno engines. It builds and verifies a signed installer, generates `latest.json`, and uploads an Actions artifact. It does not publish a public release automatically.
 
 ## Verify
 
@@ -88,6 +90,7 @@ npm test
 npm run build
 npm run test:e2e
 npm run test:release
+npm run test:downloads
 cargo test --manifest-path src-tauri/Cargo.toml
 # Real-engine tests use only generated solid-color video and silence:
 cargo test --manifest-path src-tauri/Cargo.toml -- --include-ignored
@@ -95,7 +98,7 @@ cargo test --manifest-path src-tauri/Cargo.toml -- --include-ignored
 
 Browser tests use installed Microsoft Edge by default. Set `PLAYWRIGHT_CHANNEL=chrome` for Chrome, or install a Playwright browser and adjust the test configuration. Native tests expect engines in `src-tauri/engines`; override with `FORMA_TEST_ENGINES`.
 
-The delivered build passed 11 Rust tests (including real-engine tests), 9 browser tests, 7 frontend unit tests, 3 release-metadata tests, TypeScript checks, and source formatting checks. The installer archive also passed extraction integrity checks. Browser tests exercise interface behavior; the packaged native smoke test verifies actual IPC, conversion execution, and update controls.
+The 0.3.0 build passed 19 Rust tests (including real-engine tests), 11 browser tests, 9 frontend unit tests, 3 release-metadata tests, the real bundled downloader-engine test, TypeScript checks, and source formatting checks. The installer archive also passed extraction integrity checks. Browser tests exercise interface behavior; `scripts/downloads-native-smoke.mjs` verifies actual native IPC, downloads, process cancellation, cleanup, and converter import through a locally enabled test WebView debug session.
 
 ## Structure
 
@@ -113,6 +116,7 @@ src-tauri/src/
   queue.rs                Dispatcher, process lifecycle, output publication
   watch.rs                Persistent folder watchers
   updates.rs              Signed update checks, downloads, and guarded installation
+  downloads/              Link inspection, direct/website transfers, persistent download queue
   lib.rs                  Tauri application and native commands
 src-tauri/policies/        ImageMagick resource/delegate restrictions
 scripts/                  Local toolchain and offline bundle utilities
@@ -121,7 +125,7 @@ scripts/                  Local toolchain and offline bundle utilities
 
 ## Data and conversion behavior
 
-- Settings, jobs, presets, and watches live in `forma.sqlite` in Tauri's application-data directory, outside the installation folder. Conversion requires no account or backend server.
+- Settings, jobs, downloads, presets, and watches live in `forma.sqlite` in Tauri's application-data directory, outside the installation folder. Conversion requires no account or backend server.
 - Each queued job stores a settings snapshot. Changing the panel does not mutate already queued jobs.
 - Converters run as child processes with argument arrays, without a shell. FFmpeg input protocols are limited to local file/pipe access. ImageMagick delegates and network/document interpreters are restricted. SVG external resource references are disabled.
 - Outputs are written to temporary files in the destination, checked, and published without overwriting existing files. Collisions receive `(1)`, `(2)`, etc. Input files are preserved.

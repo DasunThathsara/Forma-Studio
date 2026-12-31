@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.0
+
+- Add a Downloads page for direct video, audio, and image links and supported public video pages.
+- Inspect links before downloading and choose an available video quality.
+- Retrieve shared images from supported picture pages with the Image from page option.
+- Queue downloads with progress, speed, cancellation, retries, and persistent history.
+- Save files without overwriting existing downloads and send completed files to the converter.
+- Bundle verified yt-dlp and Deno engines; no separate runtime installation is required.
+- Wait for active media downloads before installing app updates.
+
+Downloads require internet. Media conversion continues to work offline. Website and post availability varies; private posts, playlists, live streams, and protected media are unavailable.
+
 ## 0.2.0
 
 - Check for app updates automatically at startup or manually in Settings → Updates.

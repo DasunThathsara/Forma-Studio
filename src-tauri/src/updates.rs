@@ -141,10 +141,12 @@ pub async fn install_app_update(
         }
         let update = session.update.clone().ok_or("Check for an update first.")?;
         let _guard = state.mutation.lock().await;
-        if !state.running.lock().await.is_empty() || state.watch_imports.load(Ordering::SeqCst) > 0
+        if !state.running.lock().await.is_empty()
+            || state.watch_imports.load(Ordering::SeqCst) > 0
+            || !state.downloading.lock().await.is_empty()
         {
             return Err(
-                "Wait for active conversions or watched-folder imports to finish before installing the update.".into(),
+                "Wait for active conversions, downloads, or watched-folder imports to finish before installing the update.".into(),
             );
         }
         // Dispatcher/enqueue/retry all check this flag under the same mutation lock.

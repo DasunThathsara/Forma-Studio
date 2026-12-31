@@ -50,7 +50,7 @@ const invoke = (command, args = {}) =>
 const ids = [];
 let originalPause = false;
 try {
-  await page.getByText('Offline & private', { exact: true }).waitFor({ timeout: 30000 });
+  await page.getByText('Local conversions', { exact: true }).waitFor({ timeout: 30000 });
   const boot = await invoke('bootstrap');
   originalPause = boot.queuePaused;
   assert.ok(boot.formats.find((f) => f.id === 'mpeg')?.available);

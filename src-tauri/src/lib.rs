@@ -1,4 +1,5 @@
 mod db;
+mod downloads;
 mod engines;
 #[cfg(test)]
 mod integration_tests;
@@ -300,6 +301,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(updates::UpdateManager::default())
+        .manage(downloads::DownloadManager::default())
         .setup(|app| {
             let app_dir = app.path().app_data_dir()?;
             #[cfg(debug_assertions)]
@@ -324,6 +326,7 @@ pub fn run() {
             }
             let state = tauri::async_runtime::block_on(async {
                 let pool = db::connect(&app_dir.join("forma.sqlite")).await?;
+                downloads::initialize(&pool).await?;
                 let settings = db::load_settings(&pool).await?;
                 let engines = engines::discover(&settings, &resources).await;
                 let paused = !settings.auto_start;
@@ -338,6 +341,8 @@ pub fn run() {
                     paused: std::sync::atomic::AtomicBool::new(paused),
                     installing_update: Default::default(),
                     watch_imports: Default::default(),
+                    downloading: Default::default(),
+                    download_wake: Default::default(),
                     wake: Default::default(),
                 }))
             })
@@ -350,6 +355,7 @@ pub fn run() {
                 }
             }
             tauri::async_runtime::spawn(queue::dispatcher(app.handle().clone(), state.clone()));
+            tauri::async_runtime::spawn(downloads::dispatcher(app.handle().clone(), state.clone()));
             tauri::async_runtime::spawn(watch::run(app.handle().clone(), state));
             Ok(())
         })
@@ -374,7 +380,14 @@ pub fn run() {
             updates::check_app_update,
             updates::download_app_update,
             updates::cancel_app_update,
-            updates::install_app_update
+            updates::install_app_update,
+            downloads::inspect_download_link,
+            downloads::start_download,
+            downloads::list_downloads,
+            downloads::cancel_download,
+            downloads::retry_download,
+            downloads::remove_download,
+            downloads::download_to_converter
         ])
         .build(tauri::generate_context!())
         .expect("Failed to initialize Forma")
@@ -382,9 +395,23 @@ pub fn run() {
             if let tauri::RunEvent::Exit = event {
                 let state = app.state::<Arc<AppState>>();
                 tauri::async_runtime::block_on(async {
+                    {
+                        let _guard = state.mutation.lock().await;
+                        state.installing_update.store(true, Ordering::SeqCst);
+                    }
                     for token in state.running.lock().await.values() {
                         token.cancel();
                     }
+                    for token in state.downloading.lock().await.values() {
+                        token.cancel();
+                    }
+                    // Let cancelled downloads close subprocesses and remove partial files.
+                    let _ = tokio::time::timeout(std::time::Duration::from_secs(3), async {
+                        while !state.downloading.lock().await.is_empty() {
+                            tokio::time::sleep(std::time::Duration::from_millis(30)).await;
+                        }
+                    })
+                    .await;
                 });
             }
         });

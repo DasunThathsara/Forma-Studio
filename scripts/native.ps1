@@ -33,7 +33,7 @@ switch ($Action) {
     'test' { & cargo.exe test --manifest-path src-tauri/Cargo.toml -- --include-ignored }
     'release-test' { & cargo.exe test --release --lib --features tauri/custom-protocol --manifest-path src-tauri/Cargo.toml -- --include-ignored }
     'compile-release' { & cargo.exe build --release --bins --features tauri/custom-protocol --manifest-path src-tauri/Cargo.toml }
-    'build' { & npm.cmd run desktop:build }
+    'build' { & npm.cmd run desktop:build -- --bundles nsis }
     'bundle' { & npm.cmd run desktop:bundle }
     'verify-update' { & cargo.exe run --release --manifest-path scripts/verify-update/Cargo.toml -- $Installer }
 }

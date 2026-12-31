@@ -30,6 +30,8 @@ pub async fn discover(settings: &Settings, resources: &Path) -> Vec<Engine> {
         ("ffprobe", "ffprobe", "-version"),
         ("magick", "ImageMagick", "-version"),
         ("exiftool", "ExifTool", "-ver"),
+        ("yt-dlp", "yt-dlp", "--version"),
+        ("deno", "Deno", "--version"),
     ] {
         let exe = format!("{}{}", id, if cfg!(windows) { ".exe" } else { "" });
         let mut candidates = Vec::new();

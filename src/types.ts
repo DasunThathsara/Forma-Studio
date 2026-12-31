@@ -1,5 +1,5 @@
 export type MediaKind = 'video' | 'audio' | 'image';
-export type Page = 'convert' | 'queue' | 'presets' | 'history' | 'settings';
+export type Page = 'convert' | 'downloads' | 'queue' | 'presets' | 'history' | 'settings';
 export type JobStatus = 'queued' | 'running' | 'completed' | 'failed' | 'cancelled' | 'interrupted';
 
 export interface ConversionOptions {
@@ -91,6 +91,37 @@ export interface AppUpdate {
 export interface UpdateProgress {
   downloaded: number;
   total: number | null;
+}
+export interface LinkPreview {
+  id: string;
+  url: string;
+  title: string;
+  site: string;
+  kind: MediaKind;
+  duration: number | null;
+  size: number | null;
+  qualities: { id: string; label: string }[];
+}
+export interface DownloadJob {
+  id: string;
+  url: string;
+  title: string;
+  site: string;
+  kind: MediaKind;
+  quality: string;
+  qualityLabel: string;
+  outputDir: string;
+  outputPath: string | null;
+  status:
+    'queued' | 'downloading' | 'finalizing' | 'completed' | 'failed' | 'cancelled' | 'interrupted';
+  received: number;
+  total: number | null;
+  progress: number;
+  speed: number | null;
+  eta: number | null;
+  error: string | null;
+  createdAt: string;
+  finishedAt: string | null;
 }
 export interface Preset {
   id: string;

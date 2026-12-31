@@ -4,7 +4,7 @@ import path from 'node:path';
 const directory = path.resolve('src-tauri/engines');
 const extension = process.platform === 'win32' ? '.exe' : '';
 const errors = [];
-for (const name of ['ffmpeg', 'ffprobe', 'magick']) {
+for (const name of ['ffmpeg', 'ffprobe', 'magick', 'yt-dlp', 'deno']) {
   if (!existsSync(path.join(directory, name + extension)))
     errors.push(`Missing bundled ${name + extension}`);
 }

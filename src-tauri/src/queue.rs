@@ -26,6 +26,8 @@ pub struct AppState {
     pub paused: AtomicBool,
     pub installing_update: AtomicBool,
     pub watch_imports: AtomicUsize,
+    pub downloading: Mutex<HashMap<String, CancellationToken>>,
+    pub download_wake: Notify,
     pub wake: Notify,
 }
 pub async fn publish(app: &AppHandle, state: &AppState, job: &Job) -> Result<(), String> {

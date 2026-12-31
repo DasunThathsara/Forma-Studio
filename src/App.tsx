@@ -8,6 +8,7 @@ import {
   CircleHelp,
   Clock3,
   Command,
+  Download,
   FileImage,
   FileVideo,
   FolderOpen,
@@ -46,10 +47,13 @@ import { JobsPage } from './components/JobsPage';
 import { PresetsPage } from './components/PresetsPage';
 import { SettingsPage } from './components/SettingsPage';
 import { UpdateCenter } from './components/Updates';
+import { DownloadsPage } from './components/DownloadsPage';
+import { downloadActive, useDownloads, watchDownloads } from './lib/downloads';
 import { version } from '../package.json';
 
 const nav: { id: Page; label: string; icon: ComponentType<{ size?: number }> }[] = [
   { id: 'convert', label: 'Converter', icon: Layers3 },
+  { id: 'downloads', label: 'Downloads', icon: Download },
   { id: 'queue', label: 'Job queue', icon: LayoutGrid },
   { id: 'presets', label: 'Presets', icon: WandSparkles },
   { id: 'history', label: 'History', icon: Clock3 },
@@ -88,6 +92,10 @@ export async function refreshData() {
   useStore.getState().setData(data);
 }
 export default function App() {
+  const activeDownloads = useDownloads(
+    (s) => s.jobs.filter((j) => downloadActive(j.status)).length,
+  );
+  useEffect(() => watchDownloads(), []);
   const {
     page,
     setPage,
@@ -408,6 +416,9 @@ export default function App() {
               {item.id === 'queue' && active.length > 0 && (
                 <span className="nav-count">{active.length}</span>
               )}
+              {item.id === 'downloads' && activeDownloads > 0 && (
+                <span className="nav-count">{activeDownloads}</span>
+              )}
               {page === item.id && <span className="nav-active-dot" />}
             </button>
           ))}
@@ -420,7 +431,7 @@ export default function App() {
           <p>
             On your device.
             <br />
-            Off the internet.
+            Private conversions.
           </p>
           <span className="tiny-label">
             <span className="status-dot" />
@@ -467,7 +478,11 @@ export default function App() {
             <UpdateCenter />
             <span className="offline-pill">
               <span className="status-dot" />
-              {desktop ? 'Offline & private' : 'Browser preview'}
+              {desktop
+                ? page === 'downloads'
+                  ? 'Online downloads'
+                  : 'Local conversions'
+                : 'Browser preview'}
             </span>
             <span className="topbar-divider" />
             <button
@@ -784,6 +799,14 @@ export default function App() {
               )}
               {(page === 'queue' || page === 'history') && (
                 <JobsPage history={page === 'history'} />
+              )}
+              {page === 'downloads' && (
+                <DownloadsPage
+                  onImport={async (id) => {
+                    const media = await api.downloadToConverter(id);
+                    await importPaths(media.map((file) => file.path));
+                  }}
+                />
               )}
               {page === 'presets' && <PresetsPage />}
               {page === 'settings' && <SettingsPage />}

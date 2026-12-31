@@ -1,10 +1,10 @@
 # Automatic app updates
 
-Forma 0.2.0 checks the latest stable GitHub release when it starts. Disable this in **Settings → Updates** and save changes to keep update checks manual. Local conversions remain offline. Downloading and installation always require an explicit click.
+Forma 0.2.0 and newer check the latest stable GitHub release when starting. Disable this in **Settings → Updates** and save changes to keep update checks manual. Local conversions remain offline. Downloading an app update and installing it always require an explicit click.
 
 Checks use `https://github.com/DasunThathsara/Forma-Studio/releases/latest/download/latest.json`. Packages must be HTTPS assets from this repository, signed with the configured updater key, and signed for the same version announced in the feed. Release notes are displayed as plain text.
 
-Downloads show progress and can be cancelled. A verified download stays in memory until you install it or close Forma. Installation waits for active conversions to finish; waiting jobs, settings, presets, and history are retained in the existing application-data directory. The app blocks dispatching and enqueueing work during installation. Windows runs the installer in passive mode, closes Forma, and restarts it.
+App update downloads show progress and can be cancelled. A verified update stays in memory until you install it or close Forma. Installation waits for active conversions and media downloads to finish; waiting jobs, settings, presets, download history, and conversion history are retained in the existing application-data directory. The app blocks dispatching and enqueueing work during installation. Windows runs the installer in passive mode, closes Forma, and restarts it.
 
 ## Upgrading the existing 0.1.0 installation
 
@@ -25,7 +25,7 @@ Updater signatures are separate from Windows Authenticode publisher signing. The
 3. Verify the resulting installer:
 
    ```powershell
-   scripts/native.ps1 verify-update -Installer .tools/native-target/release/bundle/nsis/Forma_0.2.0_x64-setup.exe
+   scripts/native.ps1 verify-update -Installer .tools/native-target/release/bundle/nsis/Forma_0.3.0_x64-setup.exe
    ```
 
 4. Create release metadata beside it:
@@ -34,7 +34,7 @@ Updater signatures are separate from Windows Authenticode publisher signing. The
    node scripts/create-update-manifest.mjs .tools/native-target/release/bundle/nsis
    ```
 
-5. Create a stable GitHub release tagged `v0.2.0` (or your new version). Attach the matching installer `.exe`, `.exe.sig`, `.exe.sha256`, and **`latest.json`**. Set the release as latest. Pre-releases and drafts are not selected by GitHub's `/releases/latest/` endpoint.
+5. Create a stable GitHub release tagged `v0.3.0` (or your new version). Attach the matching installer `.exe`, `.exe.sig`, `.exe.sha256`, and **`latest.json`**. Set the release as latest. Pre-releases and drafts are not selected by GitHub's `/releases/latest/` endpoint.
 
 The manifest contains the signature's contents, not a URL to the signature file. Its installer URL points to that exact version tag. A release without `latest.json` is not available through the in-app updater. If the feed is unavailable, Forma shows an actionable error and continues converting locally.
 
@@ -42,6 +42,6 @@ The manifest contains the signature's contents, not a URL to the signature file.
 
 Add the private key's contents to the repository Actions secret **`TAURI_SIGNING_PRIVATE_KEY`**. Set **`TAURI_SIGNING_PRIVATE_KEY_PASSWORD`** only if you later use an encrypted private key. Keep these values in GitHub Secrets, never workflow YAML or logs.
 
-Run **Build signed Windows update** manually. By default it extracts engines from the checksum-pinned 0.1.0 installer already published in this repository. Optional input fields accept a vetted replacement engine ZIP and its SHA-256. The workflow builds and verifies the signed installer, generates `latest.json`, and uploads an Actions artifact containing the four release assets. It does not publish a GitHub release automatically.
+Run **Build signed Windows update** manually. By default it extracts conversion engines from the checksum-pinned 0.1.0 installer already published in this repository, then stages the verified website download engines from `scripts/download-engines.json`. Optional input fields accept a vetted replacement engine ZIP and its SHA-256. The workflow builds and verifies the signed installer, generates `latest.json`, and uploads an Actions artifact containing the four release assets. It does not publish a GitHub release automatically.
 
 Upload that artifact's files to the matching stable release as described above. Updating engines requires updating their manifest, notices, and provenance too.

@@ -43,6 +43,9 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw 'Engine extraction failed.' }
             Copy-Item -LiteralPath engine-source/engines -Destination src-tauri -Recurse -Force
           }
+      - name: Stage verified website download engines
+        shell: pwsh
+        run: ./scripts/prepare-download-engines.ps1
       - name: Require the existing updater signing key
         shell: pwsh
         env:
@@ -53,6 +56,7 @@ jobs:
       - run: npm test
       - run: npm run test:release
       - run: npm run test:engines
+      - run: npm run test:downloads
       - run: cargo test --manifest-path src-tauri/Cargo.toml
       - run: npm run desktop:build -- --bundles nsis
         env:

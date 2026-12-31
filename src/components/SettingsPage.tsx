@@ -215,8 +215,8 @@ export function SettingsPage() {
                   </button>
                 </div>
                 <p className="muted">
-                  Bundled engines work offline. Override a path to use your own installation. Save
-                  changes to detect capabilities.
+                  Conversion engines work offline; website downloads need internet access. Override
+                  a path to use your own installation. Save changes to detect capabilities.
                 </p>
                 {!desktop && (
                   <div className="notice">
@@ -248,6 +248,8 @@ export function SettingsPage() {
                             magick: 'Image conversion and RAW delegates',
                             vtracer: 'Raster-to-vector tracing',
                             exiftool: 'Advanced metadata inspection',
+                            'yt-dlp': 'Video and audio from supported public websites',
+                            deno: 'JavaScript runtime for supported website downloads',
                             resvg: 'Built-in SVG rasterization',
                           }[engine.id]}
                       </p>

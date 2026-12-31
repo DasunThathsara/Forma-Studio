@@ -12,6 +12,9 @@ External conversion engines are not downloaded by the installed application. Rel
 | resvg               | Built-in SVG rasterization              | https://github.com/linebender/resvg        |
 | VTracer             | Built-in raster-to-vector tracing       | https://github.com/visioncortex/vtracer    |
 | ExifTool (optional) | Metadata                                | https://exiftool.org/                      |
+| yt-dlp              | Public website media downloads          | https://github.com/yt-dlp/yt-dlp           |
+| Deno                | Website download JavaScript runtime     | https://github.com/denoland/deno           |
+| scraper             | Shared-image HTML metadata parsing      | https://github.com/causal-agent/scraper    |
 | React               | UI                                      | https://github.com/facebook/react          |
 | Radix UI            | Accessible dialogs                      | https://github.com/radix-ui/primitives     |
 | Lucide              | Icons                                   | https://lucide.dev/license                 |

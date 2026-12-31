@@ -1,5 +1,6 @@
 @import 'tailwindcss' source(none);
 @source './';
+@import './downloads.css';
 
 .update-notice {
   display: inline-flex;

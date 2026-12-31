@@ -1,6 +1,6 @@
 [package]
 name = "forma-studio"
-version = "0.2.0"
+version = "0.3.0"
 description = "Offline media conversion studio"
 authors = ["Forma"]
 edition = "2021"
@@ -30,6 +30,13 @@ tempfile = "3"
 resvg = "0.45"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif", "bmp", "tiff", "ico"] }
 vtracer = "=0.6.5"
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "stream"] }
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
+url = "2"
+scraper = "0.29"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_System_JobObjects", "Win32_System_Threading", "Win32_Security"] }
 
 [profile.release]
 strip = true

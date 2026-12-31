@@ -6,6 +6,7 @@ import { desktop } from '../lib/api';
 import { formatBytes } from '../lib/formats';
 import { useUpdates } from '../lib/updates';
 import { useStore } from '../store';
+import { useDownloads } from '../lib/downloads';
 import type { UpdateProgress } from '../types';
 import { Modal } from './ui/dialog';
 
@@ -23,6 +24,9 @@ export function UpdatePanel() {
     install,
   } = useUpdates();
   const running = useStore((state) => state.data?.jobs.some((job) => job.status === 'running'));
+  const downloading = useDownloads((state) =>
+    state.jobs.some((job) => ['downloading', 'finalizing'].includes(job.status)),
+  );
   const busy = ['checking', 'downloading', 'installing'].includes(phase);
   const percentage = progress.total
     ? Math.min(100, (progress.downloaded / progress.total) * 100)
@@ -79,7 +83,10 @@ export function UpdatePanel() {
           {phase === 'ready' && (
             <p className="field-hint">
               Installation closes Forma. Your settings, presets, conversion history, and waiting
-              jobs are kept.{running ? ' Finish or cancel active conversions first.' : ''}
+              jobs are kept.
+              {running || downloading
+                ? ' Finish or cancel active conversions and downloads first.'
+                : ''}
             </p>
           )}
           <div className="update-actions">
@@ -109,7 +116,11 @@ export function UpdatePanel() {
               </button>
             )}
             {phase === 'ready' && (
-              <button className="button primary" disabled={running} onClick={() => void install()}>
+              <button
+                className="button primary"
+                disabled={running || downloading}
+                onClick={() => void install()}
+              >
                 Install and restart
               </button>
             )}
