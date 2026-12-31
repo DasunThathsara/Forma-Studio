@@ -20,6 +20,7 @@ import { refreshData } from '../App';
 import { Field } from './ConversionPanel';
 import type { Settings } from '../types';
 import { WatchFolders } from './WatchFolders';
+import { UpdatePanel } from './Updates';
 
 export function SettingsPage() {
   const { data, notify } = useStore();
@@ -102,6 +103,7 @@ export function SettingsPage() {
             ['engines', 'Conversion engines'],
             ['formats', 'Format support'],
             ['watches', 'Watched folders'],
+            ['updates', 'Updates'],
           ].map(([id, label]) => (
             <button key={id} onClick={() => setTab(id)} className={tab === id ? 'selected' : ''}>
               {label}
@@ -277,6 +279,29 @@ export function SettingsPage() {
             </>
           )}
           {tab === 'watches' && <WatchFolders />}
+          {tab === 'updates' && (
+            <section className="settings-section">
+              <h2>A fresh Forma, when you’re ready.</h2>
+              <p className="muted">
+                Update checks need internet. Your local conversions continue working offline.
+              </p>
+              <label className="check-row">
+                <input
+                  type="checkbox"
+                  checked={draft.autoCheckUpdates ?? true}
+                  onChange={(event) => update({ autoCheckUpdates: event.target.checked })}
+                />
+                <span>
+                  Check for updates when Forma starts
+                  <small>
+                    Contacts GitHub for release information. Downloads and installation start only
+                    when you choose.
+                  </small>
+                </span>
+              </label>
+              <UpdatePanel />
+            </section>
+          )}
           {tab === 'formats' && (
             <section className="settings-section">
               <h2>Know what’s possible.</h2>

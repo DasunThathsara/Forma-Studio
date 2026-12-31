@@ -2,10 +2,17 @@ use crate::{db, engines, model::*, queue::AppState};
 use sqlx::Row;
 use std::{
     collections::{HashMap, HashSet},
-    sync::Arc,
+    sync::{atomic::Ordering, Arc},
     time::Duration,
 };
 use tauri::{AppHandle, Manager, State};
+
+struct WatchImport(Arc<AppState>);
+impl Drop for WatchImport {
+    fn drop(&mut self) {
+        self.0.watch_imports.fetch_sub(1, Ordering::SeqCst);
+    }
+}
 
 #[tauri::command]
 pub async fn list_watches(state: State<'_, Arc<AppState>>) -> Result<Vec<WatchFolder>, String> {
@@ -182,6 +189,16 @@ pub async fn run(app: AppHandle, state: Arc<AppState>) {
                 {
                     continue;
                 }
+                // Reserve and enqueue under an installation lease. The installer
+                // must not exit after a file is marked seen but before it is queued.
+                let _activity = {
+                    let _guard = state.mutation.lock().await;
+                    if state.installing_update.load(Ordering::SeqCst) {
+                        continue;
+                    }
+                    state.watch_imports.fetch_add(1, Ordering::SeqCst);
+                    WatchImport(state.clone())
+                };
                 let reserved =
                     sqlx::query("INSERT OR IGNORE INTO watch_seen(watch_id,signature) VALUES(?,?)")
                         .bind(&watch.id)

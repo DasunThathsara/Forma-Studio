@@ -1,7 +1,7 @@
 {
   "name": "forma-studio",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
@@ -9,8 +9,11 @@
     "preview": "vite preview --host 127.0.0.1",
     "tauri": "tauri",
     "desktop": "tauri dev",
-    "desktop:build": "node scripts/check-bundle.mjs && tauri build",
-    "desktop:bundle": "node scripts/check-bundle.mjs && tauri bundle --bundles nsis",
+    "desktop:build": "node scripts/check-bundle.mjs && node scripts/desktop-release.mjs build",
+    "desktop:bundle": "node scripts/check-bundle.mjs && node scripts/desktop-release.mjs bundle",
+    "updater:setup": "node scripts/setup-updater.mjs",
+    "release:manifest": "node scripts/create-update-manifest.mjs",
+    "test:release": "node --test tests/release.test.mjs",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "test:engines": "node --test tests/engines.test.mjs",

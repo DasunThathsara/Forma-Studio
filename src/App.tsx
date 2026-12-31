@@ -45,6 +45,8 @@ import { ConversionPanel } from './components/ConversionPanel';
 import { JobsPage } from './components/JobsPage';
 import { PresetsPage } from './components/PresetsPage';
 import { SettingsPage } from './components/SettingsPage';
+import { UpdateCenter } from './components/Updates';
+import { version } from '../package.json';
 
 const nav: { id: Page; label: string; icon: ComponentType<{ size?: number }> }[] = [
   { id: 'convert', label: 'Converter', icon: Layers3 },
@@ -442,7 +444,7 @@ export default function App() {
             <span className="mini-logo">f.</span>
             <div>
               <strong>Forma Studio</strong>
-              <span>Version 0.1.0</span>
+              <span>Version {version}</span>
             </div>
             <PanelLeftClose aria-hidden="true" size={15} className="muted" />
           </div>
@@ -462,6 +464,7 @@ export default function App() {
             </span>
           </div>
           <div className="topbar-right">
+            <UpdateCenter />
             <span className="offline-pill">
               <span className="status-dot" />
               {desktop ? 'Offline & private' : 'Browser preview'}
@@ -794,7 +797,7 @@ export default function App() {
           </span>
           <span>
             {completed.length} completed<span className="footer-dot">·</span>Forma Studio{' '}
-            <span className="version-tag">0.1</span>
+            <span className="version-tag">{version}</span>
           </span>
         </footer>
       </div>

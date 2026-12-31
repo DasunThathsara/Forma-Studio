@@ -81,6 +81,16 @@ export interface Settings {
   theme: 'dark' | 'light' | 'system';
   enginePaths: Record<string, string>;
   autoStart: boolean;
+  autoCheckUpdates: boolean;
+}
+export interface AppUpdate {
+  version: string;
+  currentVersion: string;
+  notes: string;
+}
+export interface UpdateProgress {
+  downloaded: number;
+  total: number | null;
 }
 export interface Preset {
   id: string;

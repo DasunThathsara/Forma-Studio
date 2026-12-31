@@ -71,6 +71,11 @@ pub struct Settings {
     pub theme: String,
     pub engine_paths: HashMap<String, String>,
     pub auto_start: bool,
+    #[serde(default = "default_auto_check_updates")]
+    pub auto_check_updates: bool,
+}
+fn default_auto_check_updates() -> bool {
+    true
 }
 impl Default for Settings {
     fn default() -> Self {
@@ -80,6 +85,7 @@ impl Default for Settings {
             theme: "dark".into(),
             engine_paths: HashMap::new(),
             auto_start: true,
+            auto_check_updates: true,
         }
     }
 }

@@ -8,7 +8,8 @@ import path from 'node:path';
 const fixture = mkdtempSync(path.join(tmpdir(), 'forma-native-test-'));
 const output = path.join(fixture, 'output');
 mkdirSync(output);
-const source = path.join(fixture, 'native-source.mp4');
+const sourceName = `${path.basename(fixture)}.mp4`;
+const source = path.join(fixture, sourceName);
 const encoder = path.resolve('src-tauri/engines/ffmpeg.exe');
 const generated = spawnSync(
   encoder,
@@ -125,7 +126,7 @@ try {
   const result = await finished(first.id);
   assert.ok(existsSync(result.outputPath));
   await page.getByRole('button', { name: 'History', exact: true }).click();
-  await page.getByRole('button', { name: 'Show output for native-source.mp4' }).waitFor();
+  await page.getByRole('button', { name: `Show output for ${sourceName}` }).waitFor();
   const [second] = await invoke('enqueue_jobs', { inputs: [input], options, outputDir: output });
   ids.push(second.id);
   const repeated = await finished(second.id);
@@ -135,14 +136,41 @@ try {
   const [third] = await invoke('enqueue_jobs', { inputs: [input], options, outputDir: output });
   ids.push(third.id);
   await page.getByRole('button', { name: /^Job queue/ }).click();
-  await page.getByRole('button', { name: 'Cancel native-source.mp4' }).click();
+  await page.getByRole('button', { name: `Cancel ${sourceName}` }).click();
   await page.getByRole('button', { name: 'History', exact: true }).click();
-  await page.getByRole('button', { name: 'Retry native-source.mp4' }).click();
+  await page.getByRole('button', { name: `Retry ${sourceName}` }).click();
   assert.equal((await invoke('list_jobs')).find((j) => j.id === third.id).status, 'queued');
   await invoke('cancel_job', { id: third.id });
   console.log(
     'Native queue, progress, history, cancellation, retry, collision handling, and source preservation passed.',
   );
+  if (process.env.FORMA_TEST_UPDATES === '1') {
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await page.getByRole('button', { name: 'Updates', exact: true }).click();
+    const check = page.getByRole('button', { name: 'Check for updates', exact: true });
+    await check.click({ timeout: 30000 });
+    await page.waitForFunction(
+      () => {
+        const panel = document.querySelector('.update-panel');
+        return (
+          panel?.querySelector('.update-error') ||
+          /latest available|is available/.test(
+            panel?.querySelector('.update-status')?.textContent || '',
+          )
+        );
+      },
+      null,
+      { timeout: 30000 },
+    );
+    await invoke('install_app_update').then(
+      () => assert.fail('An update must not install before download and verification.'),
+      (error) =>
+        assert.match(String(error), /Download and verify the update first|already in progress/),
+    );
+    console.log(
+      'Packaged update controls, live release check, and unverified-install refusal passed.',
+    );
+  }
 } finally {
   for (const id of ids) {
     try {

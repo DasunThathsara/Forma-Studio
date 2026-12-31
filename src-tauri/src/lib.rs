@@ -5,6 +5,7 @@ mod integration_tests;
 mod model;
 mod planner;
 mod queue;
+mod updates;
 mod watch;
 
 use model::*;
@@ -133,6 +134,9 @@ async fn enqueue_jobs(
     // Verify write permission before adding any jobs.
     let _write_check = tempfile::NamedTempFile::new_in(&dir).map_err(db::err)?;
     let _guard = state.mutation.lock().await;
+    if state.installing_update.load(Ordering::SeqCst) {
+        return Err("Forma is preparing to install an update. Try again after restarting.".into());
+    }
     let mut tx = state.pool.begin().await.map_err(db::err)?;
     for job in &jobs {
         sqlx::query("INSERT INTO jobs(id,status,priority,created_at,data) VALUES(?,?,?,?,?)")
@@ -178,6 +182,9 @@ async fn cancel_job(app: tauri::AppHandle, state: Shared<'_>, id: String) -> Res
 #[tauri::command]
 async fn retry_job(app: tauri::AppHandle, state: Shared<'_>, id: String) -> Result<(), String> {
     let _guard = state.mutation.lock().await;
+    if state.installing_update.load(Ordering::SeqCst) {
+        return Err("Forma is preparing to install an update. Try again after restarting.".into());
+    }
     let mut job = db::get_job(&state.pool, &id).await?;
     if !["failed", "cancelled", "interrupted"].contains(&job.status.as_str()) {
         return Err("Only unsuccessful jobs can be retried".into());
@@ -291,6 +298,8 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(updates::UpdateManager::default())
         .setup(|app| {
             let app_dir = app.path().app_data_dir()?;
             #[cfg(debug_assertions)]
@@ -327,6 +336,8 @@ pub fn run() {
                     running: Default::default(),
                     mutation: Default::default(),
                     paused: std::sync::atomic::AtomicBool::new(paused),
+                    installing_update: Default::default(),
+                    watch_imports: Default::default(),
                     wake: Default::default(),
                 }))
             })
@@ -359,7 +370,11 @@ pub fn run() {
             read_metadata,
             watch::list_watches,
             watch::save_watch,
-            watch::delete_watch
+            watch::delete_watch,
+            updates::check_app_update,
+            updates::download_app_update,
+            updates::cancel_app_update,
+            updates::install_app_update
         ])
         .build(tauri::generate_context!())
         .expect("Failed to initialize Forma")

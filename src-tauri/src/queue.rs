@@ -3,7 +3,7 @@ use std::{
     collections::HashMap,
     path::{Path, PathBuf},
     sync::{
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicUsize, Ordering},
         Arc,
     },
     time::{Duration, Instant},
@@ -24,6 +24,8 @@ pub struct AppState {
     pub running: Mutex<HashMap<String, CancellationToken>>,
     pub mutation: Mutex<()>,
     pub paused: AtomicBool,
+    pub installing_update: AtomicBool,
+    pub watch_imports: AtomicUsize,
     pub wake: Notify,
 }
 pub async fn publish(app: &AppHandle, state: &AppState, job: &Job) -> Result<(), String> {
@@ -40,6 +42,9 @@ pub async fn dispatcher(app: AppHandle, state: Arc<AppState>) {
             continue;
         }
         let _guard = state.mutation.lock().await;
+        if state.installing_update.load(Ordering::SeqCst) {
+            continue;
+        }
         let capacity = state.settings.read().await.concurrency;
         let count = state.running.lock().await.len();
         if count >= capacity {

@@ -17,6 +17,7 @@ jobs:
           workspaces: src-tauri
       - run: npm ci
       - run: npm test
+      - run: npm run test:release
       - run: npm run build
       - run: npm run test:e2e
         env:

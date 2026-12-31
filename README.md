@@ -14,13 +14,14 @@ An offline desktop media converter built with Tauri 2, React, TypeScript, and Ru
 - Persistent watched folders that queue stable files while the app is open. Watches are nonrecursive, process unchanged files once, and keep outputs outside the watched folder.
 - Dark/light/system themes, keyboard file import, accessible dialogs, reduced-motion support, and layouts for desktop windows of at least 1000 × 700.
 - Engine discovery, explicit executable overrides, capability-based output availability, and bundled offline resources.
+- Signed app updates from GitHub releases, optional startup checks, manual checks, cancellable download progress, and an explicit install/restart step that waits for active conversions.
 - Windows NSIS/MSI packaging configuration with the WebView2 **offline** installer, verification CI, and a manual installer artifact workflow.
 
 ## Install the Windows build
 
-This workspace includes [Forma 0.1.0 for Windows x64](releases/Forma_0.1.0_x64-setup.exe) and its [SHA-256 checksum](releases/Forma_0.1.0_x64-setup.exe.sha256). Run the setup file to install. The 364 MiB package contains the conversion engines and WebView2 offline runtime; installation and built-in conversion do not require internet. This build is unsigned.
+This workspace includes [Forma 0.2.0 for Windows x64](releases/v0.2.0/Forma_0.2.0_x64-setup.exe) and its [SHA-256 checksum](releases/v0.2.0/Forma_0.2.0_x64-setup.exe.sha256). Run the setup file to install over 0.1.0; no manual uninstall is needed. The 365 MiB package contains the conversion engines and WebView2 offline runtime. Installation and conversion work offline; update checks and downloads need internet. Packages have updater signatures, but Windows publisher signing is not configured.
 
-The packaged production executable was smoke-tested using its own bundled engines: all seven engines and 75 available output formats were detected, and conversion, queue controls, retries, output collisions, and source preservation passed.
+The packaged production executable was smoke-tested using its own bundled engines: all seven engines and 75 available output formats were detected, and conversion, queue controls, retries, output collisions, source preservation, update controls, a live release check, and refusal to install an unverified update passed. The installer signature and signed version were independently verified. See [the update publishing guide](docs/UPDATES.md) for the four release assets and one-time signing-secret setup.
 
 ## Start the interface
 
@@ -76,7 +77,9 @@ The default Windows installer is written to `src-tauri/target/release/bundle/nsi
 
 To package an already compiled release again, run `npm run desktop:bundle`, or `scripts/native.ps1 bundle` with the project-local toolchain. This avoids rebuilding the frontend and native executable.
 
-The release workflow accepts a vetted engine bundle ZIP URL and its SHA-256, verifies it, builds the installer, and uploads an Actions artifact. It does not publish a public release automatically.
+Signed builds need the original updater private key. The release wrapper uses the ignored local `.forma-signing/updater.key` when present, or `TAURI_SIGNING_PRIVATE_KEY` from the environment. The public key stays in the app configuration. See [the updater and publishing guide](docs/UPDATES.md) before building a release from a fresh clone.
+
+The release workflow reuses engines from the checksum-pinned published 0.1.0 installer by default, or accepts a vetted replacement engine ZIP URL and SHA-256. It builds and verifies a signed installer, generates `latest.json`, and uploads an Actions artifact. It does not publish a public release automatically.
 
 ## Verify
 
@@ -84,6 +87,7 @@ The release workflow accepts a vetted engine bundle ZIP URL and its SHA-256, ver
 npm test
 npm run build
 npm run test:e2e
+npm run test:release
 cargo test --manifest-path src-tauri/Cargo.toml
 # Real-engine tests use only generated solid-color video and silence:
 cargo test --manifest-path src-tauri/Cargo.toml -- --include-ignored
@@ -91,7 +95,7 @@ cargo test --manifest-path src-tauri/Cargo.toml -- --include-ignored
 
 Browser tests use installed Microsoft Edge by default. Set `PLAYWRIGHT_CHANNEL=chrome` for Chrome, or install a Playwright browser and adjust the test configuration. Native tests expect engines in `src-tauri/engines`; override with `FORMA_TEST_ENGINES`.
 
-The delivered build passed 9 Rust tests (including real-engine tests), 5 browser tests, 3 frontend unit tests, the Node engine integration suite, TypeScript checks, and source formatting checks. The installer archive also passed extraction integrity checks. Browser tests exercise interface behavior; the packaged native smoke test verifies actual IPC and conversion execution.
+The delivered build passed 11 Rust tests (including real-engine tests), 9 browser tests, 7 frontend unit tests, 3 release-metadata tests, TypeScript checks, and source formatting checks. The installer archive also passed extraction integrity checks. Browser tests exercise interface behavior; the packaged native smoke test verifies actual IPC, conversion execution, and update controls.
 
 ## Structure
 
@@ -108,6 +112,7 @@ src-tauri/src/
   planner.rs              Validation and argument planning
   queue.rs                Dispatcher, process lifecycle, output publication
   watch.rs                Persistent folder watchers
+  updates.rs              Signed update checks, downloads, and guarded installation
   lib.rs                  Tauri application and native commands
 src-tauri/policies/        ImageMagick resource/delegate restrictions
 scripts/                  Local toolchain and offline bundle utilities
@@ -116,19 +121,19 @@ scripts/                  Local toolchain and offline bundle utilities
 
 ## Data and conversion behavior
 
-- Settings, jobs, presets, and watches live in `forma.sqlite` in Tauri's application-data directory, outside the installation folder. No account or backend server is involved.
+- Settings, jobs, presets, and watches live in `forma.sqlite` in Tauri's application-data directory, outside the installation folder. Conversion requires no account or backend server.
 - Each queued job stores a settings snapshot. Changing the panel does not mutate already queued jobs.
 - Converters run as child processes with argument arrays, without a shell. FFmpeg input protocols are limited to local file/pipe access. ImageMagick delegates and network/document interpreters are restricted. SVG external resource references are disabled.
 - Outputs are written to temporary files in the destination, checked, and published without overwriting existing files. Collisions receive `(1)`, `(2)`, etc. Input files are preserved.
 - Cancellation removes temporary output after the worker stops. Built-in SVG/vector CPU work checks cancellation after its current processing step.
 - On restart, jobs previously marked running become interrupted and require an explicit retry. Waiting jobs respect the automatic-start preference. Pause stops dispatching new jobs; running jobs finish.
 - Watched files must have identical size and modification time across two scans. This is a practical settling heuristic, not an operating-system guarantee that another application has finished writing.
-- Job engine logs are retained in the database and capped. No telemetry, remote fonts, update checks, or media uploads are implemented.
+- Job engine logs are retained in the database and capped. No telemetry, remote fonts, or media uploads are implemented. Optional startup update checks contact GitHub for release information; update downloads and installation require explicit user actions. Disable automatic checks in Settings → Updates to keep network access manual.
 
 ## Practical boundaries
 
 No application supports every conceivable input/output pairing. Forma validates known routes and discovers capabilities from the actual bundled engines. Support is directional: reading a format does not imply writing it. Availability of an encoder does not prove compatible GPU hardware/drivers are present; hardware failures are reported with engine logs.
 
-This release handles a single image frame/page per image job. Video-frame extraction exports one PNG, JPEG, WebP, TIFF, or BMP at the trim-start timestamp. SVG export is vector tracing. Camera RAW rendering, HDR/color fidelity, animation, transparency, and metadata behavior vary by format. There is no DRM removal, generative upscaling, video editor timeline, cloud service, automatic updater, or subtitle burn-in. Image-sequence assembly and clip merging are not currently exposed. These are separate product features, not implied by output format support.
+This release handles a single image frame/page per image job. Video-frame extraction exports one PNG, JPEG, WebP, TIFF, or BMP at the trim-start timestamp. SVG export is vector tracing. Camera RAW rendering, HDR/color fidelity, animation, transparency, and metadata behavior vary by format. There is no DRM removal, generative upscaling, video editor timeline, cloud service, or subtitle burn-in. Image-sequence assembly and clip merging are not currently exposed. These are separate product features, not implied by output format support.
 
 Before distributing commercially, retain and satisfy the exact bundled engines' and codecs' redistribution requirements. See [THIRD_PARTY.md](THIRD_PARTY.md).

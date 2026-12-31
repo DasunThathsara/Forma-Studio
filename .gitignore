@@ -11,3 +11,4 @@ __pycache__/
 src-tauri/engines/*
 !src-tauri/engines/.gitkeep
 .env
+.forma-signing/

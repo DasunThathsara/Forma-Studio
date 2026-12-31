@@ -25,6 +25,7 @@ test('desktop bridge imports, queues, pauses, cancels, retries and saves presets
           theme: 'dark',
           enginePaths: {},
           autoStart: true,
+          autoCheckUpdates: false,
         },
         jobs: [] as Record<string, unknown>[],
         presets: [] as unknown[],

@@ -1,6 +1,7 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import type {
   Bootstrap,
+  AppUpdate,
   ConversionOptions,
   Job,
   MediaInfo,
@@ -17,6 +18,7 @@ const previewSettings: Settings = {
   theme: 'dark',
   enginePaths: {},
   autoStart: true,
+  autoCheckUpdates: true,
 };
 export const api = {
   bootstrap: async (): Promise<Bootstrap> =>
@@ -65,4 +67,8 @@ export const api = {
   watches: (): Promise<WatchFolder[]> => (desktop ? invoke('list_watches') : Promise.resolve([])),
   saveWatch: (watch: WatchFolder): Promise<void> => invoke('save_watch', { watch }),
   deleteWatch: (id: string): Promise<void> => invoke('delete_watch', { id }),
+  checkUpdate: (): Promise<AppUpdate | null> => invoke('check_app_update'),
+  downloadUpdate: (): Promise<void> => invoke('download_app_update'),
+  cancelUpdate: (): Promise<void> => invoke('cancel_app_update'),
+  installUpdate: (): Promise<void> => invoke('install_app_update'),
 };

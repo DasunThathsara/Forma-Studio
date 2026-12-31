@@ -1,4 +1,4 @@
-param([ValidateSet('dev','check','test','build','bundle')][string]$Action = 'dev')
+param([ValidateSet('dev','check','test','release-test','compile-release','build','bundle','verify-update')][string]$Action = 'dev', [string]$Installer = '')
 $ErrorActionPreference = 'Stop'
 $workspacePath = Split-Path -Parent $PSScriptRoot
 Set-Location -LiteralPath $workspacePath
@@ -31,7 +31,10 @@ switch ($Action) {
     'dev' { & npm.cmd run desktop }
     'check' { & cargo.exe check --manifest-path src-tauri/Cargo.toml }
     'test' { & cargo.exe test --manifest-path src-tauri/Cargo.toml -- --include-ignored }
+    'release-test' { & cargo.exe test --release --lib --features tauri/custom-protocol --manifest-path src-tauri/Cargo.toml -- --include-ignored }
+    'compile-release' { & cargo.exe build --release --bins --features tauri/custom-protocol --manifest-path src-tauri/Cargo.toml }
     'build' { & npm.cmd run desktop:build }
     'bundle' { & npm.cmd run desktop:bundle }
+    'verify-update' { & cargo.exe run --release --manifest-path scripts/verify-update/Cargo.toml -- $Installer }
 }
 exit $LASTEXITCODE
